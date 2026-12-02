@@ -1,172 +1,72 @@
-/******************************************************************************
-# Author:           Lucy P
-# Lab:              Assignment 8
-# Date:             May 31, 2021
-# Description:      calculates your numeric and letter grade from given 
-#                   assignment scores, midterm exam score, and final exam score.
-# Input:            numAssigns as int, numScore as double, 
-# Output:           decimalGrade as double, letterGrade as char, prompt as string.
-# Sources:          zybooks, assignment 7 and 8 resources.
-#******************************************************************************/
 #include <iostream>
 #include <iomanip>
-#include <limits>
 using namespace std;
 
-// display constant variables
-const double ASSIGNMENT_WEIGHT = 0.6;
-const double EXAM_WEIGHT = 0.2;
+const int DAYS = 7;
+const double DAILY_TARGET = 2.0;
+const double WEEKLY_TARGET = 10.0;
+const int REQUIRED_TARGET_DAYS = 4;
+const int REQUIRED_STREAK = 3;
 
-// display function prototypes
-void welcome();
-void readScore(string prompt, double &num);
-void getInput(double &midtermScore, double &finalExamScore);
-void calcLetterGrade(double finalScore, char &letter);
+struct WeeklyStats { // Structure to hold weekly statistics
+double totalHours; // Total study hours for the week
+int targetDays; // Number of days meeting the daily target
+int longestStreak; // Longest consecutive days meeting the target
+};
 
-int readInt(string prompt);
+void readStudyHours(double hours[]) { // Function to read study hours for each day of the week
 
-double getScoreInRange(string prompt);
-double assignAverage(int numAssigns);
-double calcFinalScore(double assignAvg, double midterm, double final);
-
-// start main function
-int main() {
-  welcome();
-
-  double assignAvg = 0.0;
-  double midtermExamScore = 0.0;
-  double finalExamScore = 0.0;
-  double finalScore;
-
-  int numberOfAssignments = 0;
-  bool next = true;
-  while(next) {
-    numberOfAssignments = readInt("Enter the number of assignments (0 to 10): ");
-    if(0 <= numberOfAssignments 
-       and 
-       numberOfAssignments <= 10) {
-      next = false;
-    } else {
-      cout << "Illegal Value! Please try again!!" << endl;
+  cout << "Enter study hours for each day this week.\n";
+  for (int day = 0; day < DAYS; day++) { // Loop through each day of the week
+    cout << "Day " << day + 1 << ": ";
+    cin >> hours[day];
+    while (hours[day] < 0) {
+      cout << "Hours cannot be negative. Try again: ";
+      cin >> hours[day];
     }
   }
+}
 
-  assignAvg = assignAverage(numberOfAssignments);
-  getInput(midtermExamScore, finalExamScore);
+WeeklyStats analyzeWeek(const double hours[]) { // Function to analyze the week's study hours and return statistics
 
+  WeeklyStats stats = {0, 0, 0}; // Initialize statistics to zero
+  int currentStreak = 0; // Variable to track the current streak of days meeting the target
+
+  for (int day = 0; day < DAYS; day++) { // Loop through each day of the week
+    stats.totalHours += hours[day]; // Accumulate total study hours
+    if (hours[day] >= DAILY_TARGET) { // Check if the daily target is met
+      stats.targetDays++; // Increment the count of days meeting the target
+      currentStreak++; // Increment the current streak of days meeting the target
+    if (currentStreak > stats.longestStreak) // Update the longest streak if the current streak exceeds it
+      stats.longestStreak = currentStreak; // Update longest streak
+    } else { // If the daily target is not met, reset the current streak
+        currentStreak = 0;
+    }
+  }
+return stats;
+}
+
+void printReport(const WeeklyStats& stats) {
+  bool metAllGoals = stats.totalHours >= WEEKLY_TARGET && // Check if all goals are met
+  stats.targetDays >= REQUIRED_TARGET_DAYS && //Check if the number of days meeting the target is sufficient
+  stats.longestStreak >= REQUIRED_STREAK; //Check if the longest streak meets the requirement
   cout << fixed << setprecision(1);
-  double decimalGrade = calcFinalScore(assignAvg, midtermExamScore, finalExamScore);
-  cout << "\nYour Final Numeric score is " << decimalGrade << endl;
+  cout << "\nTotal hours: " << stats.totalHours << '\n';
+  cout << "Days at or above " << DAILY_TARGET << " hours: "
+  << stats.targetDays << '\n';
+  cout << "Longest streak: " << stats.longestStreak << " days\n";
+  cout << (metAllGoals ? "You met all study goals.\n"
+  : "You did not meet all study goals.\n");
+}
 
-  char letter = '\0';
-  calcLetterGrade(decimalGrade, letter);
-  cout << "Your Final Grade is " << letter << endl;
-
-  cout << "\nThank you for using my Grade Calculator!" << endl;
-
+int main() { // Main function to run the study goal tracker
+  double studyHours[DAYS]; // Array to hold study hours for each day
+  cout << "Welcome to our Study Goal Tracker!\n";
+  cout << "Goals: 10 total hours, 4 days over two hours, and a 3-day"
+  "streak.\n";
+  readStudyHours(studyHours); // Read study hours from user input
+  WeeklyStats stats = analyzeWeek(studyHours); // Analyze the week's study hours
+  printReport(stats); // Print the report based on the analysis
   return 0;
-}
 
-// welcome function
-void welcome() {
-  cout << "Welcome to the Grade Calculation Program!" << endl;
-  cout << "Please enter the following information and I will calculate your" << endl;
-  cout << "Final Numerical Grade and Letter Grade for you!" << endl;
-  cout << "The number of assignments must be between 0 and 10." << endl;
-  cout << "All scores entered must be between 0 and 4." << endl;
-  cout << endl;
-}
-
-// read number of assignments
-int readInt(string prompt) {
-   int numAssigns = 0;
-   bool next = true;
-    
-   while (next) {
-      cout << prompt;
-      cin >> numAssigns;
-      if (cin && numAssigns >= 0) {
-            next = false;
-      } else {
-          cin.clear();
-          cin.ignore(numeric_limits<streamsize>::max(), '\n');
-      }
-    }
-  return numAssigns;
-}
-
-// read assignment scores
-void readScore(string prompt, double &num) {
-  bool next = true;
-    
-  while (next) {
-      cout << prompt;
-      cin >> num;
-      if (cin) {
-          next = false;
-      } else {
-          cin.clear();
-          cin.ignore(numeric_limits<streamsize>::max(), '\n');
-      }
-  }
-}
-
-// check scores are in proper range
-double getScoreInRange(string prompt) {
-    double score = 0.0;
-    bool next = true;
-    double num;
-    while(next) {
-      readScore(prompt, num);
-      score = num;
-      if(0.0 <= score and score <= 4.0) {
-        next = false;
-      } else {
-        cout << "Illegal Score! Please try again!" << endl;
-      }
-    }
-    return score;
-}
-
-// assign averages
-double assignAverage(int numAssigns) {
-  double sum = 0.0;
-  double avg = 0.0;
-
-  for(int i = 1; i <= numAssigns; i++) {
-    string promptScore = "Enter score " + to_string(i) + ": ";
-    double score = getScoreInRange(promptScore);
-    sum += score;
-  }
-  avg = sum / numAssigns;
-  return avg;
-}
-
-void getInput(double &midtermExamScore, double &finalExamScore) {
-  midtermExamScore = getScoreInRange("\nEnter your midterm exam score: ");
-  finalExamScore = getScoreInRange("Enter your final exam score: ");
-}
-
-// calculate final score numeric
-double calcFinalScore(double assignAvg, double midterm, double final){
-  double finalScore = 0.0;
-  finalScore += assignAvg * ASSIGNMENT_WEIGHT;
-  finalScore += midterm * EXAM_WEIGHT;
-  finalScore += final * EXAM_WEIGHT;
-  return finalScore;
-}
-
-// calculate final letter grade
-void calcLetterGrade(double finalScore, char &letter){
-  if(finalScore >= 3.3) {
-    letter = 'A';
-  } else if(finalScore >= 2.8) {
-    letter = 'B';
-  } else if(finalScore >= 2.0) {
-    letter = 'C';
-  } else if(finalScore >= 1.2) {
-    letter = 'D';
-  } else {
-    letter = 'F';
-  }
 }
